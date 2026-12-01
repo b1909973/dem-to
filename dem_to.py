@@ -60,7 +60,8 @@ def load_config(path):
         with open(local, encoding="utf-8") as f:
             cfg.update(json.load(f))
     if os.environ.get("CAMERA_SOURCE"):
-        cfg["source"] = os.environ["CAMERA_SOURCE"]
+        # bỏ khoảng trắng / dấu ngoặc thừa khi dán vào ô Secret
+        cfg["source"] = os.environ["CAMERA_SOURCE"].strip().strip("\"'").strip()
     if not cfg.get("source"):
         print("[cấu hình] Chưa có địa chỉ camera: đặt CAMERA_SOURCE hoặc tạo config.local.json")
     cfg.setdefault("tracker", "models/bytetrack_to.yaml")

@@ -16,8 +16,19 @@ if [ -f $PIDFILE ] && kill -0 "$(cat $PIDFILE)" 2>/dev/null; then
 fi
 
 HOST_PORT=$($PY -c "
-import sys; sys.argv=['x']; import dem_to as D, urllib.parse as u
-p = u.urlparse(D.load_config('config.json')['source']); print(p.hostname, p.port or 554)" 2>/dev/null | tail -n 1)
+import sys, re; sys.argv=['x']; import dem_to as D, urllib.parse as u
+s = D.load_config('config.json')['source']; p = u.urlparse(s)
+if not p.hostname:
+    print('SAI', repr(re.sub(r':[^:@/]*@', ':***@', s)))  # che mật khẩu
+else:
+    print(p.hostname, p.port or 554)" 2>/dev/null | tail -n 1)
+case "$HOST_PORT" in
+  SAI*)
+    echo "LỖI: địa chỉ camera sai định dạng: ${HOST_PORT#SAI }"
+    echo "     Phải có dạng: rtsp://admin:MAT_KHAU@IP_HOAC_DDNS:554/cam/realmonitor?channel=1&subtype=1"
+    echo "     Sửa Secret CAMERA_SOURCE rồi khởi động lại Codespace."
+    exit 1 ;;
+esac
 if nc -z -w 5 $HOST_PORT 2>/dev/null; then echo "Camera $HOST_PORT: kết nối được"; else echo "CẢNH BÁO: chưa kết nối được camera ($HOST_PORT) - chương trình sẽ tự thử lại"; fi
 
 nohup $PY -u dem_to.py run --no-show >> output/chay.log 2>&1 &
