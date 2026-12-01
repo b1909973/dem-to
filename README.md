@@ -100,6 +100,18 @@ Máy mới phải kết nối được tới camera. Nếu máy đặt tại qu�
 
 Đổi cấu hình (IP camera…): `nano config.json` rồi `sudo systemctl restart dem-to`.
 
+## Chạy trên GitHub Codespaces
+
+Giới hạn: tài khoản miễn phí ~**60 giờ/tháng** (máy 2 nhân) và Codespace **tự tắt khi không có người thao tác** (tối đa 4 giờ). Phù hợp để chạy theo ca / thử nghiệm, không phải 24/7.
+
+1. Tạo kho **Private** trên github.com, đẩy code lên (địa chỉ camera KHÔNG nằm trong code).
+2. Kho → **Settings → Secrets and variables → Codespaces → New repository secret**: tên `CAMERA_SOURCE`, giá trị là địa chỉ RTSP đầy đủ của camera.
+3. github.com → ảnh đại diện → **Settings → Codespaces → Default idle timeout**: đặt **240** phút.
+4. Kho → nút **Code → Codespaces → Create codespace on main**. Chờ cài đặt tự động xong (5–10 phút, xem ở cửa sổ Terminal).
+5. Trong Terminal: `bash linux/chay_nen.sh` · xem kết quả: `bash linux/xem.sh` · dừng: `bash linux/chay_nen.sh stop`
+
+Khi Codespace bị tắt, chương trình dừng theo; mở lại Codespace rồi chạy lại bước 5. Dữ liệu `output/` vẫn còn khi Codespace chỉ bị dừng (mất nếu xoá Codespace).
+
 ## Lưu ý
 
 - Dùng luồng phụ `subtype=1` (640×352) cho nhẹ. Nếu đổi sang luồng chính (`subtype=0`) phải vẽ lại vùng đếm vì độ phân giải khác.
