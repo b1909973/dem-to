@@ -1,12 +1,27 @@
 {
   "name": "Dem to pho",
   "image": "mcr.microsoft.com/devcontainers/python:3.12",
-  "hostRequirements": { "cpus": 2, "memory": "8gb" },
-  "containerEnv": { "TZ": "Asia/Ho_Chi_Minh", "PYTHONUNBUFFERED": "1" },
+  "hostRequirements": {
+    "cpus": 2,
+    "memory": "8gb"
+  },
+  "containerEnv": {
+    "TZ": "Asia/Ho_Chi_Minh",
+    "PYTHONUNBUFFERED": "1"
+  },
   "secrets": {
     "CAMERA_SOURCE": {
       "description": "Địa chỉ RTSP của camera, ví dụ rtsp://admin:MA_AN_TOAN@ip-hoac-ddns:554/cam/realmonitor?channel=1&subtype=1"
     }
   },
-  "postCreateCommand": "bash .devcontainer/setup.sh"
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "forwardPorts": [
+    8080
+  ],
+  "portsAttributes": {
+    "8080": {
+      "label": "Xem dem to",
+      "onAutoForward": "notify"
+    }
+  }
 }

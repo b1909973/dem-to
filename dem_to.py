@@ -569,6 +569,75 @@ def draw(frame, roi, dets, count, status="", outside=None, persons=()):
     return vis
 
 
+# --------------------------------------------------------------------------- xem qua trình duyệt
+WEB_PAGE = """<!doctype html><html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Đếm tô phở</title>
+<style>body{margin:0;background:#111;color:#eee;font-family:system-ui,sans-serif;text-align:center}
+h1{font-size:20px;margin:10px 0}#n{color:#ffd400;font-size:28px}img{max-width:100%;height:auto}
+p{color:#999;font-size:13px}</style></head><body>
+<h1>Số tô đã bưng ra hôm nay: <span id="n">...</span></h1>
+<img src="/stream" alt="camera">
+<p>Xanh dương = khu khay · Cam = khu phía khách · Tím = đã đếm · Xanh lá = chờ bưng</p>
+<script>setInterval(()=>fetch('/count').then(r=>r.text()).then(t=>n.textContent=t).catch(()=>{}),2000)</script>
+</body></html>"""
+
+
+class WebView:
+    """Trang web nhỏ hiển thị hình đang đếm (MJPEG) — dùng trên máy chủ không màn hình như Codespaces."""
+
+    def __init__(self, port):
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+        self.jpg, self.count, self.lock = None, 0, threading.Lock()
+        view = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def _send(self, body, ctype):
+                self.send_response(200)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(body)
+
+            def do_GET(self):
+                if self.path == "/count":
+                    return self._send(str(view.count).encode(), "text/plain; charset=utf-8")
+                if self.path == "/anh.jpg" and view.jpg:
+                    return self._send(view.jpg, "image/jpeg")
+                if self.path != "/stream":
+                    return self._send(WEB_PAGE.encode("utf-8"), "text/html; charset=utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=khung")
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                last = None
+                try:
+                    while True:
+                        with view.lock:
+                            jpg = view.jpg
+                        if jpg is not None and jpg is not last:
+                            self.wfile.write(b"--khung\r\nContent-Type: image/jpeg\r\nContent-Length: %d\r\n\r\n" % len(jpg))
+                            self.wfile.write(jpg + b"\r\n")
+                            last = jpg
+                        time.sleep(0.1)
+                except OSError:  # người xem đóng trang / mất mạng
+                    pass
+
+        srv = ThreadingHTTPServer(("0.0.0.0", port), Handler)
+        srv.daemon_threads = True
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        print(f"[web] Xem trực tiếp: http://localhost:{port}  (Codespaces: tab PORTS -> cổng {port})")
+
+    def update(self, vis, count):
+        ok, buf = cv2.imencode(".jpg", vis, [cv2.IMWRITE_JPEG_QUALITY, 75])
+        if ok:
+            with self.lock:
+                self.jpg, self.count = buf.tobytes(), count
+
+
 # --------------------------------------------------------------------------- commands
 def cmd_run(args, cfg):
     src = args.source or cfg["source"]
@@ -578,6 +647,7 @@ def cmd_run(args, cfg):
     live = is_stream(src)
     show = not args.no_show
     writer = None
+    web = WebView(args.web) if args.web else None
 
     today = dt.date.today().isoformat()
     if live:
@@ -627,8 +697,10 @@ def cmd_run(args, cfg):
         if time.time() - t_fps >= 2:
             fps, t_fps, n_fps = n_fps / (time.time() - t_fps), time.time(), 0
 
-        if show or args.save_video:
+        if show or args.save_video or web:
             vis = draw(frame, detector.roi, dets, counter.count, f"{when.strftime('%d/%m %H:%M:%S')}  {fps:.1f} fps", detector.outside, detector.persons)
+            if web:
+                web.update(vis, counter.count)
             if args.save_video:
                 if writer is None:
                     writer = cv2.VideoWriter(args.save_video, cv2.VideoWriter_fourcc(*"mp4v"), cfg["video_fps_target"], (vis.shape[1], vis.shape[0]))
@@ -780,6 +852,7 @@ def main():
     p.add_argument("--source", help="RTSP / file video / số webcam (mặc định lấy trong config)")
     p.add_argument("--no-show", action="store_true", help="không hiện cửa sổ")
     p.add_argument("--save-video", help="lưu video có chú thích ra file .mp4")
+    p.add_argument("--web", type=int, default=0, metavar="CONG", help="xem trực tiếp qua trình duyệt ở cổng này (vd 8080)")
 
     p = sub.add_parser("roi", help="vẽ vùng đếm")
     p.add_argument("--source")

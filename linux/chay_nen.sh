@@ -31,6 +31,7 @@ case "$HOST_PORT" in
 esac
 if nc -z -w 5 $HOST_PORT 2>/dev/null; then echo "Camera $HOST_PORT: kết nối được"; else echo "CẢNH BÁO: chưa kết nối được camera ($HOST_PORT) - chương trình sẽ tự thử lại"; fi
 
-nohup $PY -u dem_to.py run --no-show >> output/chay.log 2>&1 &
+nohup $PY -u dem_to.py run --no-show --web 8080 >> output/chay.log 2>&1 &
 echo $! > $PIDFILE
 echo "Đã chạy nền (PID $!). Xem tình trạng: bash linux/xem.sh"
+echo "Xem hình trực tiếp: tab PORTS (cạnh TERMINAL) -> dòng cổng 8080 -> bấm biểu tượng quả địa cầu"
