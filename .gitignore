@@ -1,0 +1,13 @@
+# Bí mật: địa chỉ camera kèm mật khẩu
+config.local.json
+
+# Môi trường, dữ liệu sinh ra, file lớn
+.venv/
+.cache/
+__pycache__/
+output/
+recordings/
+dataset/unlabeled/
+DEMTO_dong_goi.zip
+models/yolo11n.pt
+*.cache

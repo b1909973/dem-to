@@ -1,0 +1,8 @@
+# ByteTrack cho đếm tô (chạy ~3-5 khung/giây trên CPU)
+tracker_type: bytetrack
+track_high_thresh: 0.25
+track_low_thresh: 0.1
+new_track_thresh: 0.25
+track_buffer: 8 # ~2 giây: tô bị che lâu hơn sẽ được xử lý bằng luật "xuất hiện lại" trong dem_to.py
+match_thresh: 0.8
+fuse_score: True
